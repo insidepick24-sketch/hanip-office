@@ -11,6 +11,8 @@
   --bg:#f4f6f3; --surface:#ffffff; --surface2:#eef3ee; --ink:#16241b; --muted:#5c6d61;
   --line:#d9e2da; --green:#14532d; --green2:#1c6b3c; --green-soft:#e3efe4;
   --amber:#b45309; --amber-soft:#fdf0dd; --red:#b3261e; --red-soft:#fbe9e7;
+  --daepyo-bg:#FFF8D6; --daepyo-line:#F2E29B; --daepyo-ink:#1F2937; --daepyo-name:#8A6D0B; --daepyo-muted:#7C6A22;
+  --mudaeri-bg:#F1F6FF; --mudaeri-line:#D6E2F7; --mudaeri-name:#4F46E5;
   --radius:14px;
 }
 @media (prefers-color-scheme: dark){
@@ -18,6 +20,8 @@
     --bg:#101612; --surface:#1a221c; --surface2:#222c25; --ink:#e8f0e9; --muted:#a3b5a7;
     --line:#334138; --green:#2f9e5f; --green2:#3cb56e; --green-soft:#1e3325;
     --amber:#f0b35e; --amber-soft:#3a2c16; --red:#f28b82; --red-soft:#3d201d;
+    --daepyo-bg:#3a3319; --daepyo-line:#5d5124; --daepyo-ink:#f4eecb; --daepyo-name:#e8c96a; --daepyo-muted:#c8b878;
+    --mudaeri-bg:#1b2536; --mudaeri-line:#2d3b53; --mudaeri-name:#a5b4fc;
   }
 }
 *{box-sizing:border-box}
@@ -91,10 +95,27 @@ button{cursor:pointer}
   padding:26px 18px;text-align:center;color:var(--muted);font-size:14.5px;
 }
 
-/* 메시지 */
-.msg-list{display:grid;gap:10px}
-.msg{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
-.msg.decision{border-color:var(--amber);background:var(--amber-soft)}
+/* 메시지 — 작성자별 말풍선 */
+.msg-list{display:grid;gap:12px}
+.msg-row{display:flex;width:100%}
+.msg-row.side-right{justify-content:flex-end}
+.msg-row.side-left{justify-content:flex-start}
+.msg{
+  max-width:86%;padding:11px 14px;border-radius:var(--radius);
+  border:1px solid transparent;background:transparent;
+}
+/* 대표님 — 오른쪽 · 파스텔 노랑 */
+.msg.by-daepyo{background:var(--daepyo-bg);border-color:var(--daepyo-line);color:var(--daepyo-ink)}
+.msg.by-daepyo .msg-meta{color:var(--daepyo-muted)}
+.msg.by-daepyo .author{color:var(--daepyo-name)}
+/* 피클 — 왼쪽 · 배경 없음 */
+.msg.by-pickle{background:transparent;border:0;padding-left:2px;padding-right:2px}
+.msg.by-pickle .author{color:var(--green2)}
+/* 뮤대리 — 왼쪽 · 연한 흰색/민트 카드 */
+.msg.by-mudaeri{background:var(--mudaeri-bg);border-color:var(--mudaeri-line)}
+.msg.by-mudaeri .author{color:var(--mudaeri-name)}
+.msg.by-other .author{color:var(--muted)}
+.msg.decision{box-shadow:inset 0 0 0 1.5px var(--amber)}
 .msg-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:5px}
 .author{font-weight:800;color:var(--green2);font-size:13px}
 .scope,.decision-tag{padding:1px 8px;border-radius:999px;background:var(--green-soft);color:var(--green2);font-weight:700}
@@ -106,6 +127,16 @@ button{cursor:pointer}
   padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
 }
 .composer label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+.composer-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.composer-head label{margin-bottom:0}
+.author-pick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.author-pick .caption{font-size:12.5px;font-weight:700;color:var(--muted)}
+.author-pill{
+  min-height:32px;padding:5px 13px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface2);color:var(--muted);font-weight:700;font-size:13px;
+}
+.author-pill[aria-pressed="true"]{border-color:var(--green2);color:var(--green2);background:var(--green-soft)}
+.author-pill[data-author="대표"][aria-pressed="true"]{background:var(--daepyo-bg);border-color:var(--daepyo-line);color:var(--daepyo-name)}
 .composer textarea{
   width:100%;min-height:84px;resize:vertical;padding:11px 13px;
   border:1px solid var(--line);border-radius:11px;background:var(--surface2);outline:none;
@@ -139,6 +170,8 @@ button{cursor:pointer}
   .login-box{margin-top:4vh;padding:24px 19px 20px}
   .kv{grid-template-columns:1fr;gap:1px}
   .kv dd{margin-bottom:7px}
+  .msg{max-width:92%}
+  .author-pick{width:100%;margin-left:0}
 }
 </style>
 </head>
@@ -203,10 +236,18 @@ button{cursor:pointer}
       </div>
       <div class="msg-list" id="msgList"></div>
       <form class="composer" id="composer">
-        <label for="msgInput">피클로 메시지 남기기</label>
-        <textarea id="msgInput" placeholder="주제 제안이나 검수 의견을 적어주세요." required></textarea>
+        <div class="composer-head">
+          <label for="msgInput" id="composerLabel">대표로 메시지 남기기</label>
+          <div class="author-pick" role="group" aria-label="작성자 선택">
+            <span class="caption">작성자</span>
+            <button class="author-pill" type="button" data-author="대표" aria-pressed="true">대표</button>
+            <button class="author-pill" type="button" data-author="피클" aria-pressed="false">피클</button>
+          </div>
+        </div>
+        <textarea id="msgInput" placeholder="주제 제안이나 검수 의견을 적어주세요."
+                  enterkeyhint="send" required></textarea>
         <div class="composer-row">
-          <span class="hint">author=pickle · channel_scope=hanip 으로 저장돼요</span>
+          <span class="hint" id="composerHint">author=대표 · channel_scope=hanip 으로 저장돼요 · Enter 전송 / Shift+Enter 줄바꿈</span>
           <div class="spacer"></div>
           <button class="btn" id="sendBtn" type="submit" style="min-height:44px">보내기</button>
         </div>
@@ -419,6 +460,51 @@ tabs.forEach(function (tab) {
   });
 });
 
+/* ---------- 작성자 ---------- */
+var AUTHOR_KEY = "hanip-office-author";
+// 화면 표시 이름 → DB에 저장되는 author 값
+var AUTHOR_VALUES = { "대표": "대표", "피클": "pickle" };
+var currentAuthor = "대표";
+(function initAuthor() {
+  try {
+    var saved = localStorage.getItem(AUTHOR_KEY);
+    if (saved && Object.prototype.hasOwnProperty.call(AUTHOR_VALUES, saved)) currentAuthor = saved;
+  } catch (err) {}
+})();
+
+function authorLabel(a) {
+  var v = String(a == null ? "" : a).trim();
+  var low = v.toLowerCase();
+  if (v === "대표" || low === "ddoddo" || v === "차차") return "대표";
+  if (low === "pickle" || v === "피클") return "피클";
+  if (low === "mudaeri" || low === "muse" || v === "뮤대리" || v === "뮤즈") return "뮤대리";
+  return v || "알 수 없음";
+}
+function authorKind(a) {
+  var label = authorLabel(a);
+  if (label === "대표") return "daepyo";
+  if (label === "피클") return "pickle";
+  if (label === "뮤대리") return "mudaeri";
+  return "other";
+}
+
+function setAuthor(label, persist) {
+  currentAuthor = Object.prototype.hasOwnProperty.call(AUTHOR_VALUES, label) ? label : "대표";
+  document.querySelectorAll(".author-pill").forEach(function (btn) {
+    btn.setAttribute("aria-pressed", btn.dataset.author === currentAuthor ? "true" : "false");
+  });
+  $("composerLabel").textContent = currentAuthor + "로 메시지 남기기";
+  $("composerHint").textContent = "author=" + AUTHOR_VALUES[currentAuthor] +
+    " · channel_scope=hanip 으로 저장돼요 · Enter 전송 / Shift+Enter 줄바꿈";
+  if (persist) {
+    try { localStorage.setItem(AUTHOR_KEY, currentAuthor); } catch (err) {}
+  }
+}
+document.querySelectorAll(".author-pill").forEach(function (btn) {
+  btn.addEventListener("click", function () { setAuthor(btn.dataset.author, true); $("msgInput").focus(); });
+});
+setAuthor(currentAuthor, false);
+
 /* ---------- 회의실 ---------- */
 function renderMessages(rows) {
   var list = $("msgList");
@@ -428,12 +514,14 @@ function renderMessages(rows) {
     return;
   }
   list.innerHTML = rows.map(function (m) {
-    return '<article class="msg' + (m.is_decision ? " decision" : "") + '">' +
-      '<div class="msg-meta"><span class="author">' + esc(m.author) + "</span>" +
+    var kind = authorKind(m.author);
+    return '<div class="msg-row side-' + (kind === "daepyo" ? "right" : "left") + '">' +
+      '<article class="msg by-' + kind + (m.is_decision ? " decision" : "") + '">' +
+      '<div class="msg-meta"><span class="author">' + esc(authorLabel(m.author)) + "</span>" +
       (m.channel_scope ? '<span class="scope">' + esc(m.channel_scope) + "</span>" : "") +
       (m.is_decision ? '<span class="decision-tag">결정</span>' : "") +
       "<span>" + esc(fmtDate(m.created_at)) + "</span></div>" +
-      '<div class="msg-body">' + esc(m.body) + "</div></article>";
+      '<div class="msg-body">' + esc(m.body) + "</div></article></div>";
   }).join("");
 }
 
@@ -454,22 +542,43 @@ function loadMessages(scroll) {
 }
 $("refreshMsgs").addEventListener("click", function () { loadMessages(false); });
 
-$("composer").addEventListener("submit", function (ev) {
-  ev.preventDefault();
+var sending = false;
+function sendMessage() {
   var body = $("msgInput").value.trim();
-  if (!body || !session) return;
+  if (!body || !session || sending) return;
+  sending = true;
   var btn = $("sendBtn");
   btn.disabled = true; btn.textContent = "보내는 중…";
   showError($("appError"), "");
   api("/rest/v1/messages", {
     method: "POST",
     headers: { Prefer: "return=representation" },
-    body: JSON.stringify({ author: "pickle", body: body, channel_scope: "hanip" })
+    body: JSON.stringify({ author: AUTHOR_VALUES[currentAuthor], body: body, channel_scope: "hanip" })
   }).then(function () {
     $("msgInput").value = "";
     loadMessages(true);
   }).catch(function (e) { guard(e); })
-    .then(function () { btn.disabled = false; btn.textContent = "보내기"; });
+    .then(function () {
+      sending = false;
+      btn.disabled = false; btn.textContent = "보내기";
+      $("msgInput").focus();
+    });
+}
+$("composer").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  sendMessage();
+});
+
+/* Enter = 바로 전송 / Shift+Enter = 줄바꿈 (한글 조합 중 중복 전송 방지) */
+var composing = false;
+$("msgInput").addEventListener("compositionstart", function () { composing = true; });
+$("msgInput").addEventListener("compositionend", function () { composing = false; });
+$("msgInput").addEventListener("keydown", function (e) {
+  if (e.keyCode === 229 || e.isComposing || composing) return;
+  if (e.key !== "Enter" && e.keyCode !== 13) return;
+  if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+  e.preventDefault();
+  sendMessage();
 });
 
 /* ---------- topics / published_topics ---------- */
