@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>한입경제 오피스 피클 로그인</title>
+<style>
+:root{
+  --bg:#f4f6f3; --surface:#ffffff; --surface2:#eef3ee; --ink:#16241b; --muted:#5c6d61;
+  --line:#d9e2da; --green:#14532d; --green2:#1c6b3c; --green-soft:#e3efe4;
+  --amber:#b45309; --amber-soft:#fdf0dd; --red:#b3261e; --red-soft:#fbe9e7;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101612; --surface:#1a221c; --surface2:#222c25; --ink:#e8f0e9; --muted:#a3b5a7;
+    --line:#334138; --green:#2f9e5f; --green2:#3cb56e; --green-soft:#1e3325;
+    --amber:#f0b35e; --amber-soft:#3a2c16; --red:#f28b82; --red-soft:#3d201d;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+
+/* ---------- 로그인 ---------- */
+.login-box{max-width:430px;margin:9vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:30px 26px 26px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.brand-mark{width:44px;height:44px;border-radius:12px;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;flex:none}
+@media (prefers-color-scheme: dark){.brand-mark{color:#0c1710}}
+.brand h1{font-size:21px;margin:0;letter-spacing:-.02em}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.login-box form{margin-top:22px;display:grid;gap:14px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.field input{
+  width:100%;min-height:48px;padding:11px 13px;border:1px solid var(--line);
+  border-radius:11px;background:var(--surface2);outline:none;
+}
+.field input:focus{border-color:var(--green2);box-shadow:0 0 0 3px var(--green-soft)}
+.btn{
+  min-height:48px;padding:11px 18px;border:0;border-radius:11px;
+  background:var(--green);color:#fff;font-weight:800;font-size:15.5px;
+}
+@media (prefers-color-scheme: dark){.btn{color:#0c1710}}
+.btn:hover{background:var(--green2)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn-ghost{
+  min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface);font-weight:700;font-size:14px;
+}
+.btn-ghost:hover{border-color:var(--green2);color:var(--green2)}
+.note{font-size:13px;color:var(--muted);margin:14px 0 0}
+.error{
+  display:none;background:var(--red-soft);color:var(--red);border-radius:11px;
+  padding:11px 13px;font-size:14px;font-weight:600;white-space:pre-wrap;word-break:break-word;
+}
+.error.show{display:block}
+
+/* ---------- 앱 ---------- */
+#app{display:none}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.topbar .brand-mark{width:38px;height:38px;font-size:16px;border-radius:10px}
+.topbar h1{font-size:19px;margin:0;letter-spacing:-.02em}
+.topbar .who{color:var(--muted);font-size:13px;word-break:break-all}
+.topbar .spacer{flex:1}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{
+  min-height:42px;padding:9px 16px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface);font-weight:700;font-size:14.5px;
+}
+.tab[aria-selected="true"]{background:var(--green);border-color:var(--green);color:#fff}
+@media (prefers-color-scheme: dark){.tab[aria-selected="true"]{color:#0c1710}}
+.panel{display:none}
+.panel.active{display:block}
+.panel-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.panel-head h2{font-size:16.5px;margin:0}
+.panel-head .count{color:var(--muted);font-size:13px}
+.panel-head .spacer{flex:1}
+.status{font-size:13px;color:var(--muted)}
+.empty{
+  background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);
+  padding:26px 18px;text-align:center;color:var(--muted);font-size:14.5px;
+}
+
+/* 메시지 */
+.msg-list{display:grid;gap:10px}
+.msg{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
+.msg.decision{border-color:var(--amber);background:var(--amber-soft)}
+.msg-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+.author{font-weight:800;color:var(--green2);font-size:13px}
+.scope,.decision-tag{padding:1px 8px;border-radius:999px;background:var(--green-soft);color:var(--green2);font-weight:700}
+.decision-tag{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber)}
+.msg-body{white-space:pre-wrap;word-break:break-word;font-size:15px}
+.composer{
+  position:sticky;bottom:0;margin-top:16px;background:var(--surface);
+  border:1px solid var(--line);border-radius:16px;padding:14px;
+  padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+.composer label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+.composer textarea{
+  width:100%;min-height:84px;resize:vertical;padding:11px 13px;
+  border:1px solid var(--line);border-radius:11px;background:var(--surface2);outline:none;
+}
+.composer textarea:focus{border-color:var(--green2);box-shadow:0 0 0 3px var(--green-soft)}
+.composer-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.composer-row .hint{font-size:12.5px;color:var(--muted)}
+.composer-row .spacer{flex:1}
+
+/* 표 카드 */
+.row-list{display:grid;gap:10px}
+.row-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
+.row-title{font-weight:800;font-size:15.5px;margin:0 0 8px;word-break:break-word}
+.kv{display:grid;grid-template-columns:minmax(96px,150px) 1fr;gap:4px 12px;font-size:13.5px}
+.kv dt{color:var(--muted);font-weight:700;word-break:break-all}
+.kv dd{margin:0;white-space:pre-wrap;word-break:break-word}
+
+/* 파일 */
+.file-list{display:grid;gap:8px}
+.file-row{
+  display:flex;align-items:center;gap:11px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:52px;
+}
+.file-ico{font-size:19px;flex:none}
+.file-name{font-weight:700;word-break:break-all;font-size:14.5px}
+.file-meta{color:var(--muted);font-size:12.5px}
+.file-row .spacer{flex:1}
+.pathbar{font-size:13px;color:var(--muted);margin-bottom:10px;word-break:break-all}
+.pathbar b{color:var(--ink)}
+@media (max-width:560px){
+  .login-box{margin-top:4vh;padding:24px 19px 20px}
+  .kv{grid-template-columns:1fr;gap:1px}
+  .kv dd{margin-bottom:7px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 로그인 -->
+  <section id="loginView" class="login-box" aria-label="로그인">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">한</div>
+      <div>
+        <h1>한입경제 오피스</h1>
+        <p>피클 계정으로 로그인해 회의실에 들어오세요.</p>
+      </div>
+    </div>
+    <form id="loginForm">
+      <div class="error" id="loginError" role="alert"></div>
+      <div class="field">
+        <label for="email">이메일</label>
+        <input id="email" type="email" autocomplete="username" required
+               value="don.hanip24+pickle@gmail.com">
+      </div>
+      <div class="field">
+        <label for="password">비밀번호</label>
+        <input id="password" type="password" autocomplete="current-password" required
+               placeholder="비밀번호를 입력하세요">
+      </div>
+      <button class="btn" id="loginBtn" type="submit">로그인</button>
+    </form>
+    <p class="note">비밀번호는 이 페이지에 저장되지 않고 Supabase 로그인에만 쓰여요. 새로고침하면 다시 로그인해야 해요.</p>
+  </section>
+
+  <!-- 로그인 후 -->
+  <section id="app" aria-label="오피스">
+    <div class="topbar">
+      <div class="brand-mark" aria-hidden="true">한</div>
+      <div>
+        <h1>한입경제 오피스</h1>
+        <div class="who" id="who"></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="logoutBtn" type="button">로그아웃</button>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="오피스 메뉴">
+      <button class="tab" role="tab" aria-selected="true" data-tab="messages" type="button">회의실</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="topics" type="button">주제</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="published" type="button">발행한 주제</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="files" type="button">검수 파일</button>
+    </div>
+
+    <div class="error" id="appError" role="alert" style="margin-bottom:14px"></div>
+
+    <!-- 회의실 -->
+    <div class="panel active" id="panel-messages">
+      <div class="panel-head">
+        <h2>회의실 메시지</h2>
+        <span class="count" id="msgCount"></span>
+        <div class="spacer"></div>
+        <span class="status" id="msgStatus"></span>
+        <button class="btn-ghost" id="refreshMsgs" type="button">새로고침</button>
+      </div>
+      <div class="msg-list" id="msgList"></div>
+      <form class="composer" id="composer">
+        <label for="msgInput">피클로 메시지 남기기</label>
+        <textarea id="msgInput" placeholder="주제 제안이나 검수 의견을 적어주세요." required></textarea>
+        <div class="composer-row">
+          <span class="hint">author=pickle · channel_scope=hanip 으로 저장돼요</span>
+          <div class="spacer"></div>
+          <button class="btn" id="sendBtn" type="submit" style="min-height:44px">보내기</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 주제 -->
+    <div class="panel" id="panel-topics">
+      <div class="panel-head">
+        <h2>주제 (topics)</h2>
+        <span class="count" id="topicsCount"></span>
+        <div class="spacer"></div>
+        <button class="btn-ghost" data-refresh="topics" type="button">새로고침</button>
+      </div>
+      <div class="row-list" id="topicsList"></div>
+    </div>
+
+    <!-- 발행한 주제 -->
+    <div class="panel" id="panel-published">
+      <div class="panel-head">
+        <h2>발행한 주제 (published_topics)</h2>
+        <span class="count" id="publishedCount"></span>
+        <div class="spacer"></div>
+        <button class="btn-ghost" data-refresh="published" type="button">새로고침</button>
+      </div>
+      <div class="row-list" id="publishedList"></div>
+    </div>
+
+    <!-- 검수 파일 -->
+    <div class="panel" id="panel-files">
+      <div class="panel-head">
+        <h2>검수 파일 (review-files)</h2>
+        <span class="count" id="filesCount"></span>
+        <div class="spacer"></div>
+        <button class="btn-ghost" id="refreshFiles" type="button">새로고침</button>
+      </div>
+      <div class="pathbar" id="filePath"></div>
+      <div class="file-list" id="fileList"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+var SUPABASE_URL = "https://bwygpyimkcatdefjpfbx.supabase.co";
+var PUBLISHABLE_KEY = "sb_publishable_wmc1DMdZ8n-ogAkT1afnIA_qv8nlgCk";
+var BUCKET = "review-files";
+
+var session = null;        // {accessToken, refreshToken, expiresAt, email, role} — 메모리에만 둔다
+var refreshTimer = null;
+var pollTimer = null;
+var filePrefix = "";
+var loaded = { topics: false, published: false, files: false };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function fmtDate(v) {
+  if (!v) return "";
+  var d = new Date(v);
+  if (isNaN(d.getTime())) return String(v);
+  return d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+function fmtSize(n) {
+  if (n == null || isNaN(n)) return "";
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / (1024 * 1024)).toFixed(1) + " MB";
+}
+function showError(el, msg) {
+  if (msg) { el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+
+function readError(res) {
+  return res.json().then(function (d) {
+    return d.error_description || d.msg || d.message || d.error ||
+      ("요청이 실패했어요 (" + res.status + ")");
+  }).catch(function () { return "요청이 실패했어요 (" + res.status + ")"; });
+}
+
+function api(path, init) {
+  init = init || {};
+  var headers = { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" };
+  if (session) headers.Authorization = "Bearer " + session.accessToken;
+  if (init.headers) for (var k in init.headers) headers[k] = init.headers[k];
+  return fetch(SUPABASE_URL + path, {
+    method: init.method || "GET",
+    headers: headers,
+    body: init.body
+  }).then(function (res) {
+    if (!res.ok) {
+      return readError(res).then(function (msg) {
+        var e = new Error(msg); e.status = res.status; throw e;
+      });
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  }, function () {
+    throw new Error("Supabase에 연결하지 못했어요. 네트워크를 확인해주세요.");
+  });
+}
+
+function setSession(data, fallbackEmail) {
+  var role = data.user && data.user.app_metadata && data.user.app_metadata.office_role;
+  session = {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt: Date.now() + (data.expires_in || 3600) * 1000,
+    email: (data.user && data.user.email) || fallbackEmail || "",
+    role: role || null
+  };
+  scheduleRefresh();
+}
+function scheduleRefresh() {
+  clearTimeout(refreshTimer);
+  if (!session) return;
+  var wait = Math.max(5000, session.expiresAt - Date.now() - 60000);
+  refreshTimer = setTimeout(function () {
+    if (!session) return;
+    api("/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      body: JSON.stringify({ refresh_token: session.refreshToken })
+    }).then(function (data) {
+      setSession(data, session.email);
+    }).catch(function () {
+      logout("로그인이 만료됐어요. 다시 로그인해주세요.");
+    });
+  }, wait);
+}
+
+/* ---------- 로그인 / 로그아웃 ---------- */
+$("loginForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var email = $("email").value.trim();
+  var password = $("password").value;
+  var btn = $("loginBtn");
+  showError($("loginError"), "");
+  btn.disabled = true; btn.textContent = "로그인 중…";
+  session = null;
+  api("/auth/v1/token?grant_type=password", {
+    method: "POST",
+    body: JSON.stringify({ email: email, password: password })
+  }).then(function (data) {
+    setSession(data, email);
+    $("password").value = "";
+    enterApp();
+  }).catch(function (e) {
+    showError($("loginError"),
+      e.status === 400 ? "이메일이나 비밀번호가 맞지 않아요. 다시 확인해주세요." : e.message);
+  }).then(function () {
+    btn.disabled = false; btn.textContent = "로그인";
+  });
+});
+
+function enterApp() {
+  $("loginView").style.display = "none";
+  $("app").style.display = "block";
+  $("who").textContent = session.email +
+    (session.role ? " · 역할 " + session.role : "") +
+    (session.role && session.role !== "pickle" ? " (피클 계정이 아니에요)" : "");
+  showError($("appError"), "");
+  loadMessages(true);
+  clearInterval(pollTimer);
+  pollTimer = setInterval(function () {
+    if (session && $("panel-messages").classList.contains("active")) loadMessages(false);
+  }, 20000);
+}
+
+function logout(message) {
+  var token = session && session.accessToken;
+  session = null;
+  clearTimeout(refreshTimer);
+  clearInterval(pollTimer);
+  loaded = { topics: false, published: false, files: false };
+  filePrefix = "";
+  if (token) {
+    fetch(SUPABASE_URL + "/auth/v1/logout", {
+      method: "POST",
+      headers: { apikey: PUBLISHABLE_KEY, Authorization: "Bearer " + token }
+    }).catch(function () {});
+  }
+  $("app").style.display = "none";
+  $("loginView").style.display = "block";
+  showError($("loginError"), message || "");
+  $("password").focus();
+}
+$("logoutBtn").addEventListener("click", function () { logout(""); });
+
+function guard(e) {
+  if (e.status === 401) { logout("로그인이 만료됐어요. 다시 로그인해주세요."); return true; }
+  showError($("appError"), e.message);
+  return false;
+}
+
+/* ---------- 탭 ---------- */
+var tabs = document.querySelectorAll(".tab");
+tabs.forEach(function (tab) {
+  tab.addEventListener("click", function () {
+    tabs.forEach(function (t) { t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
+    document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+    $("panel-" + tab.dataset.tab).classList.add("active");
+    showError($("appError"), "");
+    if (tab.dataset.tab === "topics" && !loaded.topics) loadRows("topics");
+    if (tab.dataset.tab === "published" && !loaded.published) loadRows("published");
+    if (tab.dataset.tab === "files" && !loaded.files) loadFiles();
+  });
+});
+
+/* ---------- 회의실 ---------- */
+function renderMessages(rows) {
+  var list = $("msgList");
+  $("msgCount").textContent = rows.length ? "최근 " + rows.length + "개" : "";
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty">아직 메시지가 없어요. 아래에서 첫 메시지를 남겨보세요.</div>';
+    return;
+  }
+  list.innerHTML = rows.map(function (m) {
+    return '<article class="msg' + (m.is_decision ? " decision" : "") + '">' +
+      '<div class="msg-meta"><span class="author">' + esc(m.author) + "</span>" +
+      (m.channel_scope ? '<span class="scope">' + esc(m.channel_scope) + "</span>" : "") +
+      (m.is_decision ? '<span class="decision-tag">결정</span>' : "") +
+      "<span>" + esc(fmtDate(m.created_at)) + "</span></div>" +
+      '<div class="msg-body">' + esc(m.body) + "</div></article>";
+  }).join("");
+}
+
+var loadingMsgs = false;
+function loadMessages(scroll) {
+  if (!session || loadingMsgs) return;
+  loadingMsgs = true;
+  $("msgStatus").textContent = "불러오는 중…";
+  api("/rest/v1/messages?select=id,author,channel_scope,body,is_decision,timestamp_sec,created_at" +
+      "&order=created_at.desc&limit=200")
+    .then(function (rows) {
+      renderMessages(rows.slice().reverse());
+      $("msgStatus").textContent = "방금 갱신됨";
+      if (scroll) window.scrollTo(0, document.body.scrollHeight);
+    })
+    .catch(function (e) { $("msgStatus").textContent = ""; guard(e); })
+    .then(function () { loadingMsgs = false; });
+}
+$("refreshMsgs").addEventListener("click", function () { loadMessages(false); });
+
+$("composer").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var body = $("msgInput").value.trim();
+  if (!body || !session) return;
+  var btn = $("sendBtn");
+  btn.disabled = true; btn.textContent = "보내는 중…";
+  showError($("appError"), "");
+  api("/rest/v1/messages", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ author: "pickle", body: body, channel_scope: "hanip" })
+  }).then(function () {
+    $("msgInput").value = "";
+    loadMessages(true);
+  }).catch(function (e) { guard(e); })
+    .then(function () { btn.disabled = false; btn.textContent = "보내기"; });
+});
+
+/* ---------- topics / published_topics ---------- */
+var TITLE_KEYS = ["title", "topic", "name", "headline", "subject"];
+function rowTitle(row) {
+  for (var i = 0; i < TITLE_KEYS.length; i++) {
+    if (row[TITLE_KEYS[i]]) return String(row[TITLE_KEYS[i]]);
+  }
+  return "";
+}
+function renderRows(kind, rows) {
+  var list = $(kind + "List");
+  $(kind + "Count").textContent = rows.length ? rows.length + "개" : "";
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty">아직 등록된 내용이 없어요.</div>';
+    return;
+  }
+  list.innerHTML = rows.map(function (row) {
+    var title = rowTitle(row);
+    var items = Object.keys(row).filter(function (k) {
+      return row[k] !== null && row[k] !== "" && TITLE_KEYS.indexOf(k) === -1;
+    }).map(function (k) {
+      var v = row[k];
+      if (typeof v === "object") v = JSON.stringify(v);
+      if (/(_at|date)$/.test(k)) v = fmtDate(v) || v;
+      if (typeof v === "boolean") v = v ? "예" : "아니요";
+      return "<dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd>";
+    }).join("");
+    return '<article class="row-card">' +
+      (title ? '<p class="row-title">' + esc(title) + "</p>" : "") +
+      (items ? '<dl class="kv">' + items + "</dl>" : "") + "</article>";
+  }).join("");
+}
+function loadRows(kind) {
+  var table = kind === "topics" ? "topics" : "published_topics";
+  $(kind + "List").innerHTML = '<div class="empty">불러오는 중…</div>';
+  api("/rest/v1/" + table + "?select=*&order=created_at.desc&limit=200")
+    .catch(function (e) {
+      if (e.status === 400) return api("/rest/v1/" + table + "?select=*&limit=200");
+      throw e;
+    })
+    .then(function (rows) {
+      loaded[kind] = true;
+      renderRows(kind, rows);
+    })
+    .catch(function (e) {
+      $(kind + "List").innerHTML = '<div class="empty">불러오지 못했어요.</div>';
+      guard(e);
+    });
+}
+document.querySelectorAll("[data-refresh]").forEach(function (btn) {
+  btn.addEventListener("click", function () { loadRows(btn.dataset.refresh); });
+});
+
+/* ---------- review-files 버킷 ---------- */
+function loadFiles() {
+  $("fileList").innerHTML = '<div class="empty">불러오는 중…</div>';
+  $("filePath").innerHTML = "경로: <b>" + esc(BUCKET + "/" + filePrefix) + "</b>" +
+    (filePrefix ? ' &nbsp;<button class="btn-ghost" id="upBtn" type="button" style="min-height:36px">← 상위 폴더</button>' : "");
+  var up = $("upBtn");
+  if (up) up.addEventListener("click", function () {
+    filePrefix = filePrefix.replace(/[^/]+\/$/, "");
+    loadFiles();
+  });
+  api("/storage/v1/object/list/" + BUCKET, {
+    method: "POST",
+    body: JSON.stringify({
+      prefix: filePrefix, limit: 200, offset: 0,
+      sortBy: { column: "name", order: "asc" }
+    })
+  }).then(function (items) {
+    loaded.files = true;
+    items = (items || []).filter(function (it) { return it.name !== ".emptyFolderPlaceholder"; });
+    $("filesCount").textContent = items.length ? items.length + "개" : "";
+    if (!items.length) {
+      $("fileList").innerHTML = '<div class="empty">이 폴더에 파일이 없어요.</div>';
+      return;
+    }
+    $("fileList").innerHTML = items.map(function (it, i) {
+      var isFolder = !it.id && !it.metadata;
+      var meta = isFolder ? "폴더" :
+        [fmtSize(it.metadata && it.metadata.size), fmtDate(it.updated_at || it.created_at)]
+          .filter(Boolean).join(" · ");
+      return '<div class="file-row"><span class="file-ico" aria-hidden="true">' +
+        (isFolder ? "📁" : "📄") + '</span><div><div class="file-name">' + esc(it.name) +
+        '</div><div class="file-meta">' + esc(meta) + '</div></div><div class="spacer"></div>' +
+        (isFolder
+          ? '<button class="btn-ghost" type="button" data-open="' + i + '">열기</button>'
+          : '<button class="btn-ghost" type="button" data-dl="' + i + '">열기/받기</button>') +
+        "</div>";
+    }).join("");
+    $("fileList").querySelectorAll("[data-open]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        filePrefix += items[Number(btn.dataset.open)].name + "/";
+        loadFiles();
+      });
+    });
+    $("fileList").querySelectorAll("[data-dl]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openFile(filePrefix + items[Number(btn.dataset.dl)].name, btn);
+      });
+    });
+  }).catch(function (e) {
+    $("fileList").innerHTML = '<div class="empty">파일 목록을 불러오지 못했어요.</div>';
+    guard(e);
+  });
+}
+function openFile(path, btn) {
+  btn.disabled = true; btn.textContent = "여는 중…";
+  api("/storage/v1/object/sign/" + BUCKET + "/" +
+      path.split("/").map(encodeURIComponent).join("/"), {
+    method: "POST",
+    body: JSON.stringify({ expiresIn: 3600 })
+  }).then(function (data) {
+    var url = SUPABASE_URL + "/storage/v1" + data.signedURL;
+    window.open(url, "_blank", "noopener");
+  }).catch(function (e) { guard(e); })
+    .then(function () { btn.disabled = false; btn.textContent = "열기/받기"; });
+}
+$("refreshFiles").addEventListener("click", loadFiles);
+</script>
+</body>
+</html>
