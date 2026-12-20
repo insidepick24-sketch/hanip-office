@@ -108,6 +108,7 @@ button{cursor:pointer}
 .msg.by-daepyo{background:var(--daepyo-bg);border-color:var(--daepyo-line);color:var(--daepyo-ink)}
 .msg.by-daepyo .msg-meta{color:var(--daepyo-muted)}
 .msg.by-daepyo .author{color:var(--daepyo-name)}
+.avatar-daepyo{width:26px;height:26px;border-radius:50%;object-fit:cover;border:1.5px solid var(--daepyo-line);flex-shrink:0;background:#fff8d6}
 /* 피클 — 왼쪽 · 배경 없음 */
 .msg.by-pickle{background:transparent;border:0;padding-left:2px;padding-right:2px}
 .msg.by-pickle .author{color:var(--green2)}
@@ -517,7 +518,9 @@ function renderMessages(rows) {
     var kind = authorKind(m.author);
     return '<div class="msg-row side-' + (kind === "daepyo" ? "right" : "left") + '">' +
       '<article class="msg by-' + kind + (m.is_decision ? " decision" : "") + '">' +
-      '<div class="msg-meta"><span class="author">' + esc(authorLabel(m.author)) + "</span>" +
+      '<div class="msg-meta">' +
+      (kind === "daepyo" ? '<img class="avatar-daepyo" src="./daepyo-panda.png" alt="대표 프로필">' : "") +
+      '<span class="author">' + esc(authorLabel(m.author)) + "</span>" +
       (m.channel_scope ? '<span class="scope">' + esc(m.channel_scope) + "</span>" : "") +
       (m.is_decision ? '<span class="decision-tag">결정</span>' : "") +
       "<span>" + esc(fmtDate(m.created_at)) + "</span></div>" +
