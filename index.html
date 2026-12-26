@@ -25,6 +25,7 @@
   }
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%}
 body{
   margin:0; background:var(--bg); color:var(--ink);
@@ -147,6 +148,68 @@ button{cursor:pointer}
 .composer-row .hint{font-size:12.5px;color:var(--muted)}
 .composer-row .spacer{flex:1}
 
+/* 작성 도구 — 파일 첨부·음성 메시지 */
+.composer-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tool-btn{
+  display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:6px 13px;
+  border:1px solid var(--line);border-radius:999px;background:var(--surface2);
+  font-weight:700;font-size:13.5px;white-space:nowrap;
+}
+.tool-btn:hover:not(:disabled){border-color:var(--green2);color:var(--green2)}
+.tool-btn:disabled{opacity:.5;cursor:not-allowed}
+.pending-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pending-chip{
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  padding:4px 5px 4px 9px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface2);font-size:13px;font-weight:600;
+}
+.pending-chip img{width:28px;height:28px;border-radius:6px;object-fit:cover;flex:none}
+.pending-chip .picon{font-size:16px;flex:none}
+.pending-chip .pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.pending-chip .psize{color:var(--muted);font-weight:500;font-size:12px;flex:none}
+.pending-chip .px{
+  width:26px;height:26px;border:0;border-radius:50%;background:transparent;
+  color:var(--muted);font-size:17px;line-height:1;flex:none;
+}
+.pending-chip .px:hover{background:var(--red-soft);color:var(--red)}
+.rec-bar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;
+  padding:9px 11px;border:1px solid var(--daepyo-line);border-radius:12px;
+  background:var(--daepyo-bg);color:var(--daepyo-ink);
+}
+.rec-dot{width:10px;height:10px;border-radius:50%;background:#d93025;flex:none}
+.rec-bar.recording .rec-dot{animation:recblink 1s steps(2,start) infinite}
+@keyframes recblink{to{visibility:hidden}}
+.rec-time{font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;min-width:36px}
+.rec-label{font-size:12.5px;color:var(--daepyo-muted)}
+.rec-bar .spacer{flex:1}
+.rec-bar audio{height:34px;max-width:220px}
+.rec-bar .btn,.rec-bar .btn-ghost{min-height:36px;padding:6px 12px;font-size:13.5px}
+.upload-status{font-size:12.5px;color:var(--muted)}
+
+/* 말풍선 안 첨부·음성 재생 */
+.msg-media{display:grid;gap:8px;margin-top:7px}
+.att-item{display:grid;gap:6px;justify-items:start}
+.att-thumb{
+  display:block;line-height:0;border-radius:10px;overflow:hidden;
+  border:1px solid var(--line);background:var(--surface2);max-width:100%;
+}
+.att-thumb img{display:block;width:auto;max-width:240px;max-height:240px;min-width:80px;min-height:60px;object-fit:cover}
+.att-link{
+  display:inline-flex;align-items:center;gap:7px;max-width:100%;
+  padding:7px 11px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface);color:var(--ink);text-decoration:none;
+  font-size:13.5px;font-weight:700;word-break:break-all;text-align:left;
+}
+.att-link:hover{border-color:var(--green2)}
+.att-link .att-open{margin-left:auto;color:var(--green2);font-size:12.5px;white-space:nowrap;font-weight:700;padding-left:6px}
+.att-video{max-width:260px;width:100%;border-radius:10px;border:1px solid var(--line);background:#000}
+.voice-msg{display:grid;gap:4px}
+.voice-title{font-size:12.5px;font-weight:700;color:var(--muted)}
+.msg.by-daepyo .voice-title{color:var(--daepyo-muted)}
+.voice-msg audio{width:min(260px,100%);height:40px;display:block}
+.att-err{display:block;font-size:12.5px;color:var(--red);font-weight:600}
+
 /* 표 카드 */
 .row-list{display:grid;gap:10px}
 .row-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
@@ -173,6 +236,10 @@ button{cursor:pointer}
   .kv dd{margin-bottom:7px}
   .msg{max-width:92%}
   .author-pick{width:100%;margin-left:0}
+  .composer-row .hint{order:5;flex-basis:100%}
+  .composer-row .spacer{display:none}
+  .composer-row .btn{margin-left:auto}
+  .rec-bar audio{max-width:100%}
 }
 </style>
 </head>
@@ -246,10 +313,27 @@ button{cursor:pointer}
           </div>
         </div>
         <textarea id="msgInput" placeholder="주제 제안이나 검수 의견을 적어주세요."
-                  enterkeyhint="send" required></textarea>
+                  enterkeyhint="send"></textarea>
+        <div class="pending-list" id="pendingList" hidden aria-label="첨부할 파일"></div>
+        <div class="rec-bar" id="recBar" hidden aria-live="polite">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span class="rec-time" id="recTime">0:00</span>
+          <span class="rec-label" id="recLabel">녹음 중…</span>
+          <div class="spacer"></div>
+          <audio id="recPreview" controls preload="metadata" hidden></audio>
+          <button class="btn-ghost" id="recStopBtn" type="button">정지·미리듣기</button>
+          <button class="btn-ghost" id="recCancelBtn" type="button">취소</button>
+          <button class="btn" id="recSendBtn" type="button" style="min-height:36px">전송</button>
+        </div>
         <div class="composer-row">
+          <div class="composer-tools">
+            <button class="tool-btn" id="attachBtn" type="button" aria-label="파일 첨부">📎 파일</button>
+            <button class="tool-btn" id="voiceBtn" type="button" aria-label="음성 메시지 녹음">🎤 음성</button>
+            <input id="fileInput" type="file" multiple accept="image/*,video/mp4,text/plain,audio/*" hidden>
+          </div>
           <span class="hint" id="composerHint">author=대표 · channel_scope=hanip 으로 저장돼요 · Enter 전송 / Shift+Enter 줄바꿈</span>
           <div class="spacer"></div>
+          <span class="upload-status" id="uploadStatus" hidden role="status"></span>
           <button class="btn" id="sendBtn" type="submit" style="min-height:44px">보내기</button>
         </div>
       </form>
@@ -320,6 +404,91 @@ function fmtSize(n) {
   if (n < 1024) return n + " B";
   if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
   return (n / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+/* ---------- 첨부·음성 공통 도우미 ---------- */
+var CHAT_DIR = "hanip/chat/";
+var VOICE_MAX_MS = 5 * 60 * 1000;
+
+function kstDateStr(ts) {
+  try {
+    return new Date(ts).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+  } catch (e) {
+    var d = new Date(ts);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+}
+function safeName(name) {
+  var s = String(name == null ? "" : name);
+  try { s = s.normalize("NFC"); } catch (e) {}
+  var dot = s.lastIndexOf(".");
+  var stem = dot > 0 ? s.slice(0, dot) : s;
+  var ext = dot > 0 ? s.slice(dot + 1) : "";
+  stem = stem.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  ext = ext.replace(/[^A-Za-z0-9]+/g, "").toLowerCase().slice(0, 8);
+  if (!stem) stem = "file";
+  return ext ? stem + "." + ext : stem;
+}
+function fileIcon(type, name) {
+  var t = String(type || "").toLowerCase();
+  var n = String(name || "").toLowerCase();
+  if (t.indexOf("image/") === 0 || /\.(png|jpe?g|gif|webp|bmp|heic|heif)$/.test(n)) return "🖼️";
+  if (t.indexOf("video/") === 0 || /\.(mp4|mov|m4v|webm|mkv)$/.test(n)) return "🎬";
+  if (t.indexOf("audio/") === 0 || /\.(mp3|m4a|aac|wav|ogg|opus|weba)$/.test(n)) return "🎵";
+  if (t.indexOf("text/") === 0 || /\.(txt|md|csv)$/.test(n)) return "📄";
+  return "📎";
+}
+function mediaKind(path, name) {
+  var n = String(name || path || "").toLowerCase();
+  if (/\.(png|jpe?g|gif|webp|bmp|heic|heif)$/.test(n)) return "image";
+  if (/\.(mp3|m4a|aac|wav|ogg|opus|weba)$/.test(n)) return "audio";
+  if (/\.(mp4|mov|m4v|webm)$/.test(n)) return "video";
+  return "file";
+}
+function uploadObject(objectPath, blob, contentType) {
+  var enc = objectPath.split("/").map(encodeURIComponent).join("/");
+  return fetch(SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + enc, {
+    method: "POST",
+    headers: {
+      apikey: PUBLISHABLE_KEY,
+      Authorization: "Bearer " + session.accessToken,
+      "Content-Type": contentType || "application/octet-stream",
+      "x-upsert": "false"
+    },
+    body: blob
+  }).then(function (res) {
+    if (res.ok) {
+      return res.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return {}; } });
+    }
+    return res.text().then(function (t) {
+      var j = null;
+      try { j = JSON.parse(t); } catch (e) {}
+      var e = new Error((j && (j.message || j.error)) || ("업로드 실패 (HTTP " + res.status + ")"));
+      e.status = res.status;
+      e.httpStatus = res.status;
+      e.bodyStatus = j && j.statusCode != null ? Number(j.statusCode) : null;
+      e.code = (j && j.error) || "";
+      e.mime = contentType || "";
+      throw e;
+    });
+  }, function () {
+    var e = new Error("네트워크 오류로 업로드하지 못했어요.");
+    e.network = true;
+    throw e;
+  });
+}
+function isMimeRejected(err) {
+  return !!(err && (err.code === "invalid_mime_type" || err.bodyStatus === 415 || err.httpStatus === 415));
+}
+function describeUploadError(name, mime, err) {
+  if (isMimeRejected(err)) {
+    var t = mime || "알 수 없는 형식";
+    return "‘" + name + "’ (" + t + ") — Supabase 버킷이 이 형식을 허용하지 않아요 (415 invalid_mime_type).\n" +
+      "review-files 버킷 MIME 허용 목록에 " + t + " 추가가 필요해요 (Supabase → Storage → review-files → Bucket settings → Allowed MIME types).";
+  }
+  if (err && err.httpStatus === 401) return "로그인이 만료됐어요. 다시 로그인해주세요.";
+  if (err && err.httpStatus === 413) return "‘" + name + "’이(가) 버킷 용량 제한을 넘었어요.";
+  return "‘" + name + "’ 업로드 실패 — " + ((err && err.message) || "알 수 없는 오류");
 }
 function showError(el, msg) {
   if (msg) { el.textContent = msg; el.classList.add("show"); }
@@ -410,6 +579,7 @@ $("loginForm").addEventListener("submit", function (ev) {
 function enterApp() {
   $("loginView").style.display = "none";
   $("app").style.display = "block";
+  lastMsgKey = "";
   $("who").textContent = session.email +
     (session.role ? " · 역할 " + session.role : "") +
     (session.role && session.role !== "pickle" ? " (피클 계정이 아니에요)" : "");
@@ -428,6 +598,8 @@ function logout(message) {
   clearInterval(pollTimer);
   loaded = { topics: false, published: false, files: false };
   filePrefix = "";
+  lastMsgKey = "";
+  if (rec.state === "recording" || rec.state === "preview") cancelRecording();
   if (token) {
     fetch(SUPABASE_URL + "/auth/v1/logout", {
       method: "POST",
@@ -507,6 +679,146 @@ document.querySelectorAll(".author-pill").forEach(function (btn) {
 setAuthor(currentAuthor, false);
 
 /* ---------- 회의실 ---------- */
+var ATT_LINE_RE = /^📎\s*첨부파일:\s*(.+?)\s*\((review-files\/.+)\)\s*$/;
+var VOICE_LINE_RE = /^🎤\s*음성 메시지\s*(\d+)\s*초\s*\((review-files\/.+)\)\s*$/;
+
+function parseMessageBody(body) {
+  var textLines = [], atts = [], voices = [];
+  String(body == null ? "" : body).split(/\r?\n/).forEach(function (line) {
+    var vm = line.match(VOICE_LINE_RE);
+    if (vm) { voices.push({ seconds: Number(vm[1]) || 0, path: vm[2] }); return; }
+    var am = line.match(ATT_LINE_RE);
+    if (am) { atts.push({ name: am[1], path: am[2] }); return; }
+    textLines.push(line);
+  });
+  return { text: textLines.join("\n").trim(), atts: atts, voices: voices };
+}
+
+/* 첨부·음성 서명 URL 캐시 (1시간 유효, 만료 10분 전 재발급) */
+var signedUrls = {};      // "review-files/..." -> {url, exp}
+var signingNow = {};
+function signedUrl(path) {
+  var s = signedUrls[path];
+  if (s && s.url && s.exp > Date.now() + 600000) return s.url;
+  return "";
+}
+function skipSign(path) {
+  var s = signedUrls[path];
+  if (!s) return false;
+  if (s.url) return s.exp > Date.now() + 600000;
+  return s.exp > Date.now(); // 실패 직후 같은 요청 반복 방지
+}
+function signAttachmentPaths(paths) {
+  var need = [];
+  paths.forEach(function (p) {
+    if (!p || p.indexOf("review-files/") !== 0) return;
+    if (skipSign(p) || signingNow[p] || need.indexOf(p) !== -1) return;
+    need.push(p);
+  });
+  if (!need.length) return Promise.resolve();
+  var chunks = [];
+  for (var i = 0; i < need.length; i += 40) chunks.push(need.slice(i, i + 40));
+  return chunks.reduce(function (chain, chunk) {
+    return chain.then(function () {
+      chunk.forEach(function (p) { signingNow[p] = true; });
+      var objs = chunk.map(function (p) { return p.slice("review-files/".length); });
+      return api("/storage/v1/object/sign/" + BUCKET, {
+        method: "POST",
+        body: JSON.stringify({ paths: objs, expiresIn: 3600 })
+      }).then(function (items) {
+        var byPath = {};
+        (items || []).forEach(function (it) {
+          if (it && it.path) byPath["review-files/" + it.path] = it;
+        });
+        chunk.forEach(function (p, idx) {
+          delete signingNow[p];
+          var it = byPath[p] || (items && items.length === chunk.length ? items[idx] : null);
+          if (it && it.signedURL && !it.error) {
+            signedUrls[p] = { url: SUPABASE_URL + "/storage/v1" + it.signedURL, exp: Date.now() + 3600 * 1000 };
+          } else {
+            signedUrls[p] = { url: "", exp: Date.now() + 60000 };
+          }
+        });
+      }).catch(function (e) {
+        chunk.forEach(function (p) { delete signingNow[p]; });
+        throw e;
+      });
+    });
+  }, Promise.resolve());
+}
+function markAttFailed(el) {
+  var box = el.closest ? el.closest(".att-item, .voice-msg") : null;
+  if (box) {
+    if (!box.querySelector(".att-err")) {
+      var note = document.createElement("span");
+      note.className = "att-err";
+      note.textContent = "첨부를 불러오지 못했어요 · 파일이 삭제됐거나 열 권한이 없어요";
+      box.appendChild(note);
+    }
+    if (el.tagName === "IMG") el.style.display = "none";
+    if (el.tagName === "A") {
+      el.removeAttribute("href");
+      if (el.classList.contains("att-thumb")) el.style.display = "none";
+    }
+  }
+}
+function applySignedUrls(root) {
+  var scope = root || document;
+  var nodes = scope.querySelectorAll("[data-att-path]");
+  for (var i = 0; i < nodes.length; i++) {
+    var el = nodes[i];
+    var path = el.getAttribute("data-att-path");
+    var url = signedUrl(path);
+    if (!url) {
+      var s = signedUrls[path];
+      if (s && !s.url) markAttFailed(el);
+      continue;
+    }
+    if (el.tagName === "IMG" || el.tagName === "AUDIO" || el.tagName === "VIDEO") {
+      if (el.getAttribute("src") !== url) el.setAttribute("src", url);
+    } else if (el.tagName === "A") {
+      if (el.getAttribute("href") !== url) el.setAttribute("href", url);
+    }
+  }
+}
+function renderMessageMedia(parsed) {
+  var html = "";
+  parsed.voices.forEach(function (v) {
+    html += '<div class="voice-msg">' +
+      '<div class="voice-title">🎤 음성 메시지 ' + esc(v.seconds) + '초</div>' +
+      '<audio controls preload="metadata" data-att-path="' + esc(v.path) + '"></audio>' +
+      "</div>";
+  });
+  if (parsed.atts.length) {
+    html += '<div class="msg-media">' + parsed.atts.map(function (a) {
+      var kind = mediaKind(a.path, a.name);
+      var inner = "";
+      if (kind === "image") {
+        inner += '<a class="att-thumb" data-att-path="' + esc(a.path) + '" target="_blank" rel="noopener" aria-label="' + esc(a.name) + ' 크게 보기">' +
+          '<img data-att-path="' + esc(a.path) + '" alt="' + esc(a.name) + '" loading="lazy"></a>';
+      } else if (kind === "audio") {
+        inner += '<audio controls preload="metadata" data-att-path="' + esc(a.path) + '"></audio>';
+      } else if (kind === "video") {
+        inner += '<video class="att-video" controls preload="metadata" playsinline data-att-path="' + esc(a.path) + '"></video>';
+      }
+      inner += '<a class="att-link" data-att-path="' + esc(a.path) + '" target="_blank" rel="noopener">' +
+        '<span aria-hidden="true">' + fileIcon("", a.name) + '</span>' +
+        '<span class="att-name">' + esc(a.name) + '</span>' +
+        '<span class="att-open">열기</span></a>';
+      return '<div class="att-item">' + inner + "</div>";
+    }).join("") + "</div>";
+  }
+  return html;
+}
+function collectAttPaths(rows) {
+  var paths = [];
+  rows.forEach(function (m) {
+    var p = parseMessageBody(m.body);
+    p.atts.forEach(function (a) { paths.push(a.path); });
+    p.voices.forEach(function (v) { paths.push(v.path); });
+  });
+  return paths;
+}
 function renderMessages(rows) {
   var list = $("msgList");
   $("msgCount").textContent = rows.length ? "최근 " + rows.length + "개" : "";
@@ -516,6 +828,8 @@ function renderMessages(rows) {
   }
   list.innerHTML = rows.map(function (m) {
     var kind = authorKind(m.author);
+    var parsed = parseMessageBody(m.body);
+    var media = (parsed.voices.length || parsed.atts.length) ? renderMessageMedia(parsed) : "";
     return '<div class="msg-row side-' + (kind === "daepyo" ? "right" : "left") + '">' +
       '<article class="msg by-' + kind + (m.is_decision ? " decision" : "") + '">' +
       '<div class="msg-meta">' +
@@ -524,11 +838,14 @@ function renderMessages(rows) {
       (m.channel_scope ? '<span class="scope">' + esc(m.channel_scope) + "</span>" : "") +
       (m.is_decision ? '<span class="decision-tag">결정</span>' : "") +
       "<span>" + esc(fmtDate(m.created_at)) + "</span></div>" +
-      '<div class="msg-body">' + esc(m.body) + "</div></article></div>";
+      (parsed.text ? '<div class="msg-body">' + esc(parsed.text) + "</div>" : "") +
+      media +
+      "</article></div>";
   }).join("");
 }
 
 var loadingMsgs = false;
+var lastMsgKey = "";
 function loadMessages(scroll) {
   if (!session || loadingMsgs) return;
   loadingMsgs = true;
@@ -536,7 +853,17 @@ function loadMessages(scroll) {
   api("/rest/v1/messages?select=id,author,channel_scope,body,is_decision,timestamp_sec,created_at" +
       "&order=created_at.desc&limit=200")
     .then(function (rows) {
-      renderMessages(rows.slice().reverse());
+      var asc = rows.slice().reverse();
+      var key = asc.length + "|" + (asc.length ? asc[asc.length - 1].id : "empty");
+      if (key !== lastMsgKey) {
+        lastMsgKey = key;
+        renderMessages(asc);
+        var paths = collectAttPaths(asc);
+        if (paths.length) {
+          signAttachmentPaths(paths).then(function () { applySignedUrls($("msgList")); })
+            .catch(function (e) { if (e && e.status === 401) guard(e); });
+        }
+      }
       $("msgStatus").textContent = "방금 갱신됨";
       if (scroll) window.scrollTo(0, document.body.scrollHeight);
     })
@@ -545,27 +872,357 @@ function loadMessages(scroll) {
 }
 $("refreshMsgs").addEventListener("click", function () { loadMessages(false); });
 
-var sending = false;
-function sendMessage() {
-  var body = $("msgInput").value.trim();
-  if (!body || !session || sending) return;
-  sending = true;
-  var btn = $("sendBtn");
-  btn.disabled = true; btn.textContent = "보내는 중…";
+/* ---------- 첨부할 파일(칩) ---------- */
+var pendingFiles = [];
+var pendingSeq = 0;
+
+function renderPending() {
+  var box = $("pendingList");
+  if (!pendingFiles.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = pendingFiles.map(function (p) {
+    return '<span class="pending-chip">' +
+      (p.previewUrl
+        ? '<img src="' + esc(p.previewUrl) + '" alt="">'
+        : '<span class="picon" aria-hidden="true">' + fileIcon(p.file.type, p.file.name) + "</span>") +
+      '<span class="pname">' + esc(p.file.name) + "</span>" +
+      '<span class="psize">' + esc(fmtSize(p.file.size)) + "</span>" +
+      '<button class="px" type="button" data-remove-pending="' + esc(p.id) + '" aria-label="' + esc(p.file.name) + ' 첨부 취소">×</button>' +
+      "</span>";
+  }).join("");
+  box.querySelectorAll("[data-remove-pending]").forEach(function (btn) {
+    btn.addEventListener("click", function () { removePending(btn.getAttribute("data-remove-pending")); });
+  });
+}
+function addPendingFiles(list) {
+  if (!list || !list.length) return;
+  for (var i = 0; i < list.length; i++) {
+    var f = list[i];
+    if (!f) continue;
+    var dup = false;
+    for (var k = 0; k < pendingFiles.length; k++) {
+      var q = pendingFiles[k].file;
+      if (q.name === f.name && q.size === f.size && q.lastModified === f.lastModified) { dup = true; break; }
+    }
+    if (dup) continue;
+    var item = { id: "pf" + (++pendingSeq), file: f, previewUrl: "" };
+    if (f.type && f.type.indexOf("image/") === 0 && window.URL && URL.createObjectURL) {
+      try { item.previewUrl = URL.createObjectURL(f); } catch (e) {}
+    }
+    pendingFiles.push(item);
+  }
+  renderPending();
+}
+function removePending(id) {
+  for (var i = 0; i < pendingFiles.length; i++) {
+    if (pendingFiles[i].id === id) {
+      var p = pendingFiles[i];
+      if (p.previewUrl) { try { URL.revokeObjectURL(p.previewUrl); } catch (e) {} }
+      pendingFiles.splice(i, 1);
+      break;
+    }
+  }
+  renderPending();
+}
+$("attachBtn").addEventListener("click", function () { $("fileInput").click(); });
+$("fileInput").addEventListener("change", function () {
+  addPendingFiles(this.files);
+  this.value = "";
+});
+
+/* ---------- 음성 메시지 녹음 ---------- */
+var rec = { state: "idle", recorder: null, stream: null, chunks: [], blob: null, mime: "", ext: "webm", startedAt: 0, elapsedMs: 0, timer: null, previewUrl: "", finalized: true };
+var recStopWaiters = [];
+
+function pickVoiceMime() {
+  var cands = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+  for (var i = 0; i < cands.length; i++) {
+    try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+  }
+  return "";
+}
+function extForMime(mime) {
+  var m = String(mime || "").toLowerCase();
+  if (m.indexOf("mp4") !== -1) return "mp4";
+  if (m.indexOf("ogg") !== -1) return "ogg";
+  if (m.indexOf("mpeg") !== -1) return "mp3";
+  if (m.indexOf("wav") !== -1) return "wav";
+  return "webm";
+}
+function fmtElapsed(ms) {
+  var total = Math.floor(Math.max(0, ms) / 1000);
+  return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+}
+function updateComposerControls() {
+  var busy = sending || rec.state === "uploading";
+  var recLock = rec.state === "recording" || rec.state === "uploading";
+  $("attachBtn").disabled = busy || recLock;
+  $("voiceBtn").disabled = busy || rec.state !== "idle";
+  $("sendBtn").disabled = busy;
+  $("fileInput").disabled = busy || recLock;
+  $("recSendBtn").disabled = busy;
+  $("recCancelBtn").disabled = busy;
+  $("recStopBtn").disabled = busy;
+}
+function releaseMic() {
+  if (rec.stream) {
+    try { rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    rec.stream = null;
+  }
+}
+function renderRecBar() {
+  var bar = $("recBar");
+  if (rec.state === "idle") {
+    bar.hidden = true;
+    bar.classList.remove("recording");
+    $("recPreview").hidden = true;
+    return;
+  }
+  bar.hidden = false;
+  bar.classList.toggle("recording", rec.state === "recording");
+  $("recTime").textContent = fmtElapsed(rec.state === "recording" ? Date.now() - rec.startedAt : rec.elapsedMs);
+  var stopBtn = $("recStopBtn"), prev = $("recPreview"), sendBtn = $("recSendBtn"), cancelBtn = $("recCancelBtn");
+  if (rec.state === "recording") {
+    $("recLabel").textContent = "녹음 중…";
+    stopBtn.hidden = false; stopBtn.disabled = false; stopBtn.textContent = "정지·미리듣기";
+    prev.hidden = true;
+    cancelBtn.disabled = false; sendBtn.disabled = false; sendBtn.textContent = "전송";
+  } else if (rec.state === "preview") {
+    $("recLabel").textContent = "녹음 완료 · " + Math.max(1, Math.round(rec.elapsedMs / 1000)) + "초";
+    stopBtn.hidden = false; stopBtn.disabled = false; stopBtn.textContent = "다시 녹음";
+    prev.hidden = false;
+    if (prev.getAttribute("src") !== rec.previewUrl) prev.setAttribute("src", rec.previewUrl);
+    cancelBtn.disabled = false; sendBtn.disabled = false; sendBtn.textContent = "전송";
+  } else if (rec.state === "uploading") {
+    $("recLabel").textContent = "음성 메시지 올리는 중…";
+    stopBtn.disabled = true;
+    cancelBtn.disabled = true; sendBtn.disabled = true; sendBtn.textContent = "올리는 중…";
+  }
+}
+function startRecording() {
+  if (rec.state !== "idle" || sending) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+    showError($("appError"), "이 브라우저에서는 음성 녹음을 지원하지 않아요. 최신 Chrome(Android) 또는 iOS 14.3 이상 Safari에서 사용해주세요.");
+    return;
+  }
   showError($("appError"), "");
-  api("/rest/v1/messages", {
-    method: "POST",
-    headers: { Prefer: "return=representation" },
-    body: JSON.stringify({ author: AUTHOR_VALUES[currentAuthor], body: body, channel_scope: "hanip" })
-  }).then(function () {
-    $("msgInput").value = "";
-    loadMessages(true);
-  }).catch(function (e) { guard(e); })
-    .then(function () {
-      sending = false;
-      btn.disabled = false; btn.textContent = "보내기";
-      $("msgInput").focus();
+  var preferred = pickVoiceMime();
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    rec.stream = stream;
+    rec.chunks = [];
+    rec.blob = null;
+    rec.finalized = false;
+    var mr = null;
+    try { mr = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream); }
+    catch (e1) {
+      try { mr = new MediaRecorder(stream); } catch (e2) {
+        releaseMic();
+        showError($("appError"), "녹음을 시작하지 못했어요: " + ((e2 && e2.message) || "MediaRecorder 오류"));
+        return;
+      }
+    }
+    rec.recorder = mr;
+    rec.mime = mr.mimeType || preferred || "audio/webm";
+    rec.ext = extForMime(rec.mime);
+    mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
+    mr.onerror = function (ev) {
+      showError($("appError"), "녹음 중 오류가 났어요: " + ((ev && ev.error && ev.error.message) || "알 수 없는 오류"));
+      if (rec.state === "recording") { try { mr.stop(); } catch (e) {} }
+    };
+    mr.onstop = function () { finalizeRecording(); };
+    try { mr.start(); } catch (e3) {
+      releaseMic();
+      rec.recorder = null;
+      showError($("appError"), "녹음을 시작하지 못했어요: " + ((e3 && e3.message) || "알 수 없는 오류"));
+      return;
+    }
+    rec.state = "recording";
+    rec.startedAt = Date.now();
+    rec.elapsedMs = 0;
+    clearInterval(rec.timer);
+    rec.timer = setInterval(function () {
+      if (rec.state !== "recording") return;
+      var ms = Date.now() - rec.startedAt;
+      $("recTime").textContent = fmtElapsed(ms);
+      if (ms >= VOICE_MAX_MS) stopRecording();
+    }, 200);
+    renderRecBar();
+    updateComposerControls();
+  }).catch(function (err) {
+    var name = err && err.name;
+    var msg = "마이크를 사용할 수 없어요.";
+    if (name === "NotAllowedError" || name === "SecurityError") msg = "마이크 권한이 거부됐어요. 주소창의 사이트 설정에서 마이크를 허용한 뒤 다시 눌러주세요.";
+    else if (name === "NotFoundError" || name === "DevicesNotFoundError") msg = "이 기기에서 마이크를 찾지 못했어요.";
+    else if (name === "NotReadableError") msg = "다른 앱이 마이크를 쓰고 있어 녹음할 수 없어요.";
+    showError($("appError"), msg + (err && err.message ? " (" + err.message + ")" : ""));
+  });
+}
+function finalizeRecording() {
+  if (rec.finalized) return;
+  rec.finalized = true;
+  clearInterval(rec.timer); rec.timer = null;
+  var baseMime = String(rec.mime || "audio/webm").split(";")[0].trim() || "audio/webm";
+  var blob = new Blob(rec.chunks, { type: baseMime });
+  rec.chunks = [];
+  releaseMic();
+  var waiters = recStopWaiters; recStopWaiters = [];
+  if (!blob.size) {
+    rec.state = "idle"; rec.blob = null;
+    renderRecBar(); updateComposerControls();
+    showError($("appError"), "녹음된 소리가 비어 있어요. 다시 시도해주세요.");
+    waiters.forEach(function (fn) { fn(); });
+    return;
+  }
+  if (rec.previewUrl) { try { URL.revokeObjectURL(rec.previewUrl); } catch (e) {} }
+  rec.blob = blob;
+  rec.previewUrl = URL.createObjectURL(blob);
+  rec.state = "preview";
+  renderRecBar(); updateComposerControls();
+  waiters.forEach(function (fn) { fn(); });
+}
+function stopRecording() {
+  if (rec.state !== "recording" || !rec.recorder) return Promise.resolve();
+  rec.elapsedMs = Date.now() - rec.startedAt;
+  rec.finalized = false;
+  return new Promise(function (resolve) {
+    recStopWaiters.push(resolve);
+    try { rec.recorder.stop(); } catch (e) { finalizeRecording(); }
+  });
+}
+function cancelRecording() {
+  clearInterval(rec.timer); rec.timer = null;
+  if (rec.recorder) {
+    rec.recorder.onstop = null;
+    rec.recorder.ondataavailable = null;
+    rec.recorder.onerror = null;
+    if (rec.recorder.state !== "inactive") { try { rec.recorder.stop(); } catch (e) {} }
+    rec.recorder = null;
+  }
+  rec.finalized = true;
+  rec.chunks = [];
+  releaseMic();
+  if (rec.previewUrl) { try { URL.revokeObjectURL(rec.previewUrl); } catch (e) {} }
+  rec.previewUrl = ""; rec.blob = null; rec.elapsedMs = 0;
+  rec.state = "idle";
+  var waiters = recStopWaiters; recStopWaiters = [];
+  waiters.forEach(function (fn) { fn(); });
+  renderRecBar(); updateComposerControls();
+}
+function resetVoiceAfterSend() {
+  cancelRecording();
+}
+$("voiceBtn").addEventListener("click", function () { startRecording(); });
+$("recStopBtn").addEventListener("click", function () {
+  if (rec.state === "recording") stopRecording();
+  else if (rec.state === "preview") { cancelRecording(); startRecording(); }
+});
+$("recCancelBtn").addEventListener("click", function () {
+  if (rec.state === "recording" || rec.state === "preview") cancelRecording();
+});
+$("recSendBtn").addEventListener("click", function () {
+  if (rec.state === "recording") stopRecording().then(function () { if (rec.state === "preview") sendMessage(); });
+  else if (rec.state === "preview") sendMessage();
+});
+
+/* ---------- 보내기(텍스트 + 첨부 + 음성) ---------- */
+var sending = false;
+function setUploadStatus(msg) {
+  var el = $("uploadStatus");
+  if (msg) { el.textContent = msg; el.hidden = false; } else { el.textContent = ""; el.hidden = true; }
+}
+function sendMessage() {
+  if (!session || sending) return;
+  if (rec.state === "recording") {
+    stopRecording().then(function () { if (rec.state === "preview") sendMessage(); });
+    return;
+  }
+  if (rec.state === "uploading") return;
+  var text = $("msgInput").value.trim();
+  var files = pendingFiles.slice();
+  var hasVoice = rec.state === "preview" && !!rec.blob;
+  if (!text && !files.length && !hasVoice) return;
+
+  sending = true;
+  showError($("appError"), "");
+  var btn = $("sendBtn");
+  btn.textContent = "보내는 중…";
+  updateComposerControls();
+
+  var day = kstDateStr(Date.now());
+  var lines = [];
+  var failures = [];
+  var sentPendingIds = [];
+  var voiceInfo = hasVoice ? {
+    blob: rec.blob,
+    mime: String(rec.mime || "audio/webm").split(";")[0].trim() || "audio/webm",
+    ext: rec.ext || extForMime(rec.mime),
+    seconds: Math.max(1, Math.round(rec.elapsedMs / 1000))
+  } : null;
+  var voiceUploaded = false;
+  var total = files.length + (voiceInfo ? 1 : 0);
+  var done = 0;
+
+  var chain = Promise.resolve();
+  files.forEach(function (item) {
+    chain = chain.then(function () {
+      var f = item.file;
+      var mime = f.type || "application/octet-stream";
+      var obj = CHAT_DIR + day + "/" + Date.now() + "-" + safeName(f.name);
+      setUploadStatus("파일 올리는 중… (" + (done + 1) + "/" + total + ")");
+      return uploadObject(obj, f, mime).then(function () {
+        done++;
+        lines.push("📎 첨부파일: " + f.name + " (review-files/" + obj + ")");
+        sentPendingIds.push(item.id);
+      }, function (err) {
+        done++;
+        failures.push(describeUploadError(f.name, mime, err));
+      });
     });
+  });
+  if (voiceInfo) {
+    chain = chain.then(function () {
+      if (!voiceInfo.blob || !voiceInfo.blob.size) return;
+      var obj = CHAT_DIR + day + "/" + Date.now() + "-voice." + voiceInfo.ext;
+      setUploadStatus("음성 메시지 올리는 중… (" + (done + 1) + "/" + total + ")");
+      return uploadObject(obj, voiceInfo.blob, voiceInfo.mime).then(function () {
+        done++;
+        lines.push("🎤 음성 메시지 " + voiceInfo.seconds + "초 (review-files/" + obj + ")");
+        voiceUploaded = true;
+      }, function (err) {
+        done++;
+        failures.push(describeUploadError("음성 메시지", voiceInfo.mime, err));
+      });
+    });
+  }
+
+  chain.then(function () {
+    if (!lines.length) return;
+    var body = text ? text + "\n" + lines.join("\n") : lines.join("\n");
+    setUploadStatus("메시지 보내는 중…");
+    return api("/rest/v1/messages", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ author: AUTHOR_VALUES[currentAuthor], body: body, channel_scope: "hanip" })
+    }).then(function () {
+      $("msgInput").value = "";
+      sentPendingIds.slice().forEach(function (id) { removePending(id); });
+      if (voiceUploaded) resetVoiceAfterSend();
+      loadMessages(true);
+    });
+  }).catch(function (e) {
+    if (e && e.status === 401) { guard(e); return; }
+    failures.push("메시지 저장 실패 — " + ((e && e.message) || "알 수 없는 오류"));
+  }).then(function () {
+    sending = false;
+    btn.textContent = "보내기";
+    setUploadStatus("");
+    updateComposerControls();
+    if (failures.length) {
+      showError($("appError"), "보내지 못한 항목이 있어요:\n" + failures.map(function (m) { return "• " + m; }).join("\n"));
+    } else {
+      $("msgInput").focus();
+    }
+  });
 }
 $("composer").addEventListener("submit", function (ev) {
   ev.preventDefault();
@@ -702,6 +1359,10 @@ function openFile(path, btn) {
     .then(function () { btn.disabled = false; btn.textContent = "열기/받기"; });
 }
 $("refreshFiles").addEventListener("click", loadFiles);
+
+/* 초기 상태 */
+renderRecBar();
+updateComposerControls();
 </script>
 </body>
 </html>
