@@ -1196,8 +1196,8 @@ function sendMessage() {
   }
 
   chain.then(function () {
-    if (!lines.length) return;
-    var body = text ? text + "\n" + lines.join("\n") : lines.join("\n");
+    if (!text && !lines.length) return;
+    var body = text ? (lines.length ? text + "\n" + lines.join("\n") : text) : lines.join("\n");
     setUploadStatus("메시지 보내는 중…");
     return api("/rest/v1/messages", {
       method: "POST",
